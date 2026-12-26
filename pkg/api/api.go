@@ -1,8 +1,19 @@
 package api
 
-import "net/http"
+import (
+	"net/http"
 
-func Init() {
+	"FinalWork/pkg/config"
+)
+
+var password string
+
+func Init(cfg config.Config) {
+	password = cfg.Password
+	jwtKey = []byte(cfg.JWTKey)
+	hashKey = []byte(cfg.HashKey)
+	allowTestToken = cfg.AllowTestToken
+
 	http.HandleFunc("/api/nextdate", nextDayHandler)
 	http.HandleFunc("/api/task", auth(taskHandler))
 	http.HandleFunc("/api/tasks", auth(tasksHandler))
@@ -21,6 +32,7 @@ func taskHandler(w http.ResponseWriter, r *http.Request) {
 	case http.MethodDelete:
 		deleteTaskHandler(w, r)
 	default:
-		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+		w.Header().Set("Allow", "GET, POST, PUT, DELETE")
+		writeJson(w, http.StatusMethodNotAllowed, map[string]string{"error": "method not allowed"})
 	}
 }

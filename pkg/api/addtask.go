@@ -1,7 +1,10 @@
 package api
 
 import (
+	"database/sql"
 	"encoding/json"
+	"errors"
+	"log"
 	"net/http"
 	"strconv"
 	"time"
@@ -13,37 +16,53 @@ func addTaskHandler(w http.ResponseWriter, r *http.Request) {
 	var task db.Task
 	err := json.NewDecoder(r.Body).Decode(&task)
 	if err != nil {
-		writeJson(w, map[string]string{"error": err.Error()})
+		writeJson(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
 		return
 	}
 	if task.Title == "" {
-		writeJson(w, map[string]string{"error": "empty title"})
+		writeJson(w, http.StatusBadRequest, map[string]string{"error": "empty title"})
 		return
 	}
 	err = checkDate(&task)
 	if err != nil {
-		writeJson(w, map[string]string{"error": err.Error()})
+		writeJson(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
 		return
 	}
 	id, err := db.AddTask(&task)
 	if err != nil {
-		writeJson(w, map[string]string{"error": err.Error()})
+		writeInternalError(w, err)
 		return
 	}
-	writeJson(w, map[string]string{"id": strconv.FormatInt(id, 10)})
+	writeJson(w, http.StatusOK, map[string]string{"id": strconv.FormatInt(id, 10)})
 }
 
-func writeJson(w http.ResponseWriter, data any) {
+func writeJson(w http.ResponseWriter, code int, data any) {
 	w.Header().Set("Content-Type", "application/json; charset=UTF-8")
-	json.NewEncoder(w).Encode(data)
+	w.WriteHeader(code)
+	if err := json.NewEncoder(w).Encode(data); err != nil {
+		log.Print(err)
+	}
+}
+
+func writeInternalError(w http.ResponseWriter, err error) {
+	log.Print(err)
+	writeJson(w, http.StatusInternalServerError, map[string]string{"error": "internal server error"})
+}
+
+func writeTaskError(w http.ResponseWriter, err error) {
+	if errors.Is(err, sql.ErrNoRows) {
+		writeJson(w, http.StatusNotFound, map[string]string{"error": "task not found"})
+		return
+	}
+	writeInternalError(w, err)
 }
 
 func checkDate(task *db.Task) error {
 	now := time.Now()
 	if task.Date == "" {
-		task.Date = now.Format(dateLayout)
+		task.Date = now.Format(db.DateLayout)
 	}
-	t, err := time.Parse(dateLayout, task.Date)
+	t, err := time.Parse(db.DateLayout, task.Date)
 	if err != nil {
 		return err
 	}
@@ -57,7 +76,7 @@ func checkDate(task *db.Task) error {
 	}
 	if afterNow(now, t) {
 		if task.Repeat == "" {
-			task.Date = now.Format(dateLayout)
+			task.Date = now.Format(db.DateLayout)
 		} else {
 			task.Date = next
 		}

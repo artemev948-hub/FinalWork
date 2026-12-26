@@ -1,21 +1,22 @@
 package api
 
 import (
-	"FinalWork/pkg/db"
 	"net/http"
+
+	"FinalWork/pkg/db"
 )
 
 func deleteTaskHandler(w http.ResponseWriter, r *http.Request) {
 	id := r.URL.Query().Get("id")
 
 	if id == "" {
-		writeJson(w, map[string]string{"error": "empty id"})
+		writeJson(w, http.StatusBadRequest, map[string]string{"error": "empty id"})
 		return
 	}
 	err := db.DeleteTask(id)
 	if err != nil {
-		writeJson(w, map[string]string{"error": err.Error()})
+		writeTaskError(w, err)
 		return
 	}
-	writeJson(w, map[string]string{})
+	writeJson(w, http.StatusOK, map[string]string{})
 }

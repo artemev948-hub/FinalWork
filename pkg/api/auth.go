@@ -1,23 +1,18 @@
 package api
 
-import (
-	"net/http"
-	"os"
-)
+import "net/http"
 
 func auth(next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		pass := os.Getenv("TODO_PASSWORD")
-
-		if pass != "" {
+		if password != "" {
 			cookie, err := r.Cookie("token")
 			if err != nil {
-				http.Error(w, "Authentication required", http.StatusUnauthorized)
+				writeJson(w, http.StatusUnauthorized, map[string]string{"error": "Authentication required"})
 				return
 			}
-			valid := validateToken(cookie.Value, pass)
+			valid := validateToken(cookie.Value, password)
 			if !valid {
-				http.Error(w, "Authentication required", http.StatusUnauthorized)
+				writeJson(w, http.StatusUnauthorized, map[string]string{"error": "Authentication required"})
 				return
 			}
 		}

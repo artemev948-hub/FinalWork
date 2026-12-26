@@ -2,7 +2,6 @@ package api
 
 import (
 	"crypto/hmac"
-	"crypto/rand"
 	"crypto/sha256"
 	"encoding/hex"
 	"time"
@@ -10,21 +9,13 @@ import (
 	"github.com/golang-jwt/jwt/v5"
 )
 
-var jwtKey = newKey()
-var hashKey = newKey()
-
-func newKey() []byte {
-	key := make([]byte, 32)
-
-	_, err := rand.Read(key)
-	if err != nil {
-		panic(err)
-	}
-	return key
-}
+var jwtKey []byte
+var hashKey []byte
+var allowTestToken bool
 
 func hashPassword(pass string) string {
 	mac := hmac.New(sha256.New, hashKey)
+	// hash.Hash.Write never returns an error.
 	mac.Write([]byte(pass))
 
 	return hex.EncodeToString(mac.Sum(nil))
@@ -45,12 +36,11 @@ func getJWTKey(token *jwt.Token) (any, error) {
 }
 
 func validateToken(tokenString, pass string) bool {
-	token, err := jwt.Parse(
-		tokenString,
-		getJWTKey,
-		jwt.WithValidMethods([]string{"HS256"}),
-		jwt.WithExpirationRequired(),
-	)
+	options := []jwt.ParserOption{jwt.WithValidMethods([]string{"HS256"})}
+	if !allowTestToken {
+		options = append(options, jwt.WithExpirationRequired())
+	}
+	token, err := jwt.Parse(tokenString, getJWTKey, options...)
 	if err != nil || token == nil || !token.Valid {
 		return false
 	}

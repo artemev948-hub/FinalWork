@@ -1,25 +1,26 @@
 package api
 
 import (
-	"FinalWork/pkg/db"
 	"encoding/json"
 	"net/http"
+
+	"FinalWork/pkg/db"
 )
 
 func getTaskHandler(w http.ResponseWriter, r *http.Request) {
 	id := r.URL.Query().Get("id")
 
 	if id == "" {
-		writeJson(w, map[string]string{"error": "empty id"})
+		writeJson(w, http.StatusBadRequest, map[string]string{"error": "empty id"})
 		return
 	}
 
 	task, err := db.GetTask(id)
 	if err != nil {
-		writeJson(w, map[string]string{"error": err.Error()})
+		writeTaskError(w, err)
 		return
 	}
-	writeJson(w, task)
+	writeJson(w, http.StatusOK, task)
 }
 
 func updateTaskHandler(w http.ResponseWriter, r *http.Request) {
@@ -27,30 +28,30 @@ func updateTaskHandler(w http.ResponseWriter, r *http.Request) {
 
 	err := json.NewDecoder(r.Body).Decode(&task)
 	if err != nil {
-		writeJson(w, map[string]string{"error": err.Error()})
+		writeJson(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
 		return
 	}
 
 	if task.ID == "" {
-		writeJson(w, map[string]string{"error": "empty id"})
+		writeJson(w, http.StatusBadRequest, map[string]string{"error": "empty id"})
 		return
 	}
 
 	if task.Title == "" {
-		writeJson(w, map[string]string{"error": "empty title"})
+		writeJson(w, http.StatusBadRequest, map[string]string{"error": "empty title"})
 		return
 	}
 
 	err = checkDate(&task)
 	if err != nil {
-		writeJson(w, map[string]string{"error": err.Error()})
+		writeJson(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
 		return
 	}
 
 	err = db.UpdateTask(&task)
 	if err != nil {
-		writeJson(w, map[string]string{"error": err.Error()})
+		writeTaskError(w, err)
 		return
 	}
-	writeJson(w, map[string]string{})
+	writeJson(w, http.StatusOK, map[string]string{})
 }

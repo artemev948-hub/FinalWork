@@ -3,7 +3,6 @@ package api
 import (
 	"encoding/json"
 	"net/http"
-	"os"
 )
 
 type SignInRequest struct {
@@ -12,24 +11,24 @@ type SignInRequest struct {
 
 func signInHandler(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
-		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+		w.Header().Set("Allow", http.MethodPost)
+		writeJson(w, http.StatusMethodNotAllowed, map[string]string{"error": "method not allowed"})
 		return
 	}
 	var req SignInRequest
 	err := json.NewDecoder(r.Body).Decode(&req)
 	if err != nil {
-		writeJson(w, map[string]string{"error": err.Error()})
+		writeJson(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
 		return
 	}
-	pass := os.Getenv("TODO_PASSWORD")
-	if pass == "" || pass != req.Password {
-		writeJson(w, map[string]string{"error": "incorrect password"})
+	if password == "" || password != req.Password {
+		writeJson(w, http.StatusUnauthorized, map[string]string{"error": "incorrect password"})
 		return
 	}
-	token, err := createToken(pass)
+	token, err := createToken(password)
 	if err != nil {
-		writeJson(w, map[string]string{"error": err.Error()})
+		writeInternalError(w, err)
 		return
 	}
-	writeJson(w, map[string]string{"token": token})
+	writeJson(w, http.StatusOK, map[string]string{"token": token})
 }

@@ -1,9 +1,11 @@
 package db
 
 import (
-	"errors"
+	"database/sql"
 	"time"
 )
+
+const DateLayout = "20060102"
 
 type Task struct {
 	ID      string `json:"id"`
@@ -35,7 +37,7 @@ func Tasks(limit int, search string) ([]*Task, error) {
 
 		if err == nil {
 			query += " WHERE date = ?"
-			args = append(args, t.Format("20060102"))
+			args = append(args, t.Format(DateLayout))
 		} else {
 			query += " WHERE (title LIKE ? OR comment LIKE ?)"
 			pattern := "%" + search + "%"
@@ -114,7 +116,7 @@ func UpdateTask(task *Task) error {
 	}
 
 	if count == 0 {
-		return errors.New("task not found")
+		return sql.ErrNoRows
 	}
 	return nil
 }
@@ -133,7 +135,7 @@ func DeleteTask(id string) error {
 	}
 
 	if count == 0 {
-		return errors.New("nothing has been deleted")
+		return sql.ErrNoRows
 	}
 	return nil
 }
@@ -151,7 +153,7 @@ func UpdateDate(next string, id string) error {
 	}
 
 	if count == 0 {
-		return errors.New("nothing has been updated")
+		return sql.ErrNoRows
 	}
 	return nil
 }
